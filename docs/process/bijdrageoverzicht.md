@@ -78,7 +78,11 @@ Mijn werk concentreerde zich op `media01`: ik controleerde de toegang en netwerk
 ### Reflectie
 
 **Wat ging goed**
-- Ik heb de diensten op media01 stapsgewijs opgebouwd en daarna zowel de toegestane als de geblokkeerde netwerktoegang getest. Ook heb ik na een reboot gecontroleerd dat de containers en firewallregels actief bleven.
+- Ik werkte systematisch: eerst verzamelde ik de nodige informatie, daarna voerde ik de opdracht of het commando uit en controleerde ik de uitvoer. Als daaruit een probleem bleek, onderzocht ik de oorzaak en loste ik die gericht op.
+- Ik heb problemen niet opgelost door configuraties zomaar te overschrijven. Bij de nginx-healthcheck en het Compose-containernaamconflict heb ik eerst de oorzaak gevonden en daarna een gerichte aanpassing gedaan.
+- Ik heb de M5-regels in beide richtingen getest. `edge01` kreeg succesvolle HTTP-antwoorden van de backenddiensten, terwijl directe verbindingen vanaf Windows werden geblokkeerd. Na een reboot werkte die scheiding nog steeds.
+- Na de hardening heb ik niet alleen de Compose-syntax gecontroleerd, maar ook de draaiende Authentik-containers, de proxy-instelling en de bereikbaarheid opnieuw getest.
+- Ik heb wijzigingen stapsgewijs uitgevoerd en vastgelegd. Daardoor kan ik de uiteindelijke instellingen en testresultaten terugvinden en uitleggen waarom een controle slaagde of faalde.
 
 **Wat zou ik anders doen**
 - Ik zou secrets vanaf het begin alleen in een passwordmanager en een afgeschermd `.env`-bestand bewaren. Eerder belandde een secret in gedeelde documentatie; daardoor moesten waarden worden geroteerd en oude vermeldingen worden opgespoord.
