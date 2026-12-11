@@ -49,26 +49,52 @@
 
 **Primaire rol:** platform en applicaties op media01.
 
+### Mijn bijdrage
+
+Mijn werk concentreerde zich op `media01`: ik controleerde de toegang en netwerkstatus, installeerde Jellyfin en Authentik, publiceerde de uitnodigingspagina en adminapp en voerde M5-backendsegmentatie in. In Authentik maakte ik de vijf opdrachtgroepen (`pp-pending-players`, `pp-playtesters`, `pp-map-viewers`, `pp-media-users`, `pp-it-admins`) en de vijf bijbehorende testidentiteiten aan. Ook documenteerde ik de installatie, controles en incidenten. De VM's en een deel van de basisinfrastructuur waren al beschikbaar; het aanmaken daarvan reken ik niet als mijn eigen werk.
+
 | Laag | Bijdrage | Bewijs |
 |---|---|---|
 | media01 – Jellyfin (M1) | de container (`10.11.3`), media read-only, legale testmedia, het break-glass-account `root` | werklog 2026-12-03, JEL-01 |
 | media01 – uitnodigingspagina (M4) | statische HTML/CSS (playtest, voorwaarden, gedragsregels, "alleen met een uitnodiging", "registratie ≠ toelating"); de poortfout samen met Tibo opgelost | WEB-01 |
 | media01 – Authentik (M2) | server + worker + PostgreSQL + Redis `2025.10.0`, Docker-netwerken (DB **internal**), geen DB-poort, de initial setup, de vijf `pp-`-groepen en de vijf testaccounts | werklog 2026-12-08 (controle), PRX-03 |
 | media01 – adminapp | het header lab (`PixelPeakHeaderLab`), toont de ontvangen identity-headers | IAM-01 |
+| media01 – Compose-bestanden | Compose-bestanden voor Authentik, adminapp en de uitnodigingspagina aan de repo toegevoegd | `media01/authentik/compose.yml`, `media01/adminapp/compose.yml`, `media01/join-page/compose.yml` |
 | media01 – `DOCKER-USER` (M5) | 8096/8082/9000 (+ 8081) alleen vanaf edge01, persistent | PRX-02 |
 | beheer | reservebeheerder in Tailscale (`group:it-admins`, consolerol Admin) | – |
 | security | de gedeelde secrets geroteerd; het PostgreSQL-wachtwoord in de DB gelijkgezet (incident B) | incident B |
 | hardening media01 (2026-12-10) | `.env` van Authentik van 640 naar 600; PG-wachtwoord en `AUTHENTIK_SECRET_KEY` geroteerd; publicatie 9443 verwijderd; `AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS=10.20.27.191/32` (in `.env` én onder `environment:`, gecontroleerd met `docker inspect`); Jellyfin Known proxies = 10.20.27.191; nginx vastgepind op een digest | R-01, R-03, R-15, R-21, R-22 |
 | tests (2026-12-10) | hertest van alle media01-poorten vanaf de laptop (alles False), WEB-02, het 8081-deel van PRX-03, VPN-03 live, het dashboard alleen op 127.0.0.1 | WEB-02, PRX-03, VPN-03 |
-| ⏳ nog te doen | de compose-bestanden van media01 in de repo zetten | – |
 
-> **Mathiss vult hier zelf aan:** eventueel extra bijdragen (bv. de groepen en testaccounts in Authentik, documentatie), de tests die hij zelf uitvoerde (met datum), en zijn reflectie.
+### Uitgevoerde controles
 
-**Reflectie (door Mathiss in te vullen):**
-- *Wat ging goed:*
-- *Wat zou ik anders doen:*
-- *Wat heb ik geleerd (uit zijn werkverslag):* een gepubliceerde Docker-poort loopt via forwarding en omzeilt de input-chain, dus zijn DOCKER-USER-regels nodig. Een waarde in `.env` komt niet vanzelf in de container: ze moet ook onder `environment:` staan. Een geroteerd DB-wachtwoord moet in de database én in `.env` gelijk zijn (incident B). Na een wijziging niet alleen de Compose-syntax controleren, maar ook de containerstatus, de runtime-omgeving en positieve en negatieve netwerktests.
-- *Een component buiten mijn hoofdtaak die ik kan uitleggen (§11):*
+| Datum | Werk en controles |
+|---|---|
+| 4 december 2026 | M0: ping, SSH-poort 22, SSH-login, hostnaam, interfaces en Tailscale-status gecontroleerd. M1: Jellyfin gestart, health en poortbinding nagekeken en testvideo afgespeeld. |
+| 6 december 2026 | M2: Authentik-stack gestart; beheerlogin, vijf groepen, vijf testaccounts en basislogin gecontroleerd. |
+| 8 december 2026 | M5: backendtoegang vanaf `edge01` getest, directe toegang vanaf Windows getest en na reboot gecontroleerd dat containers en firewallregels actief bleven. |
+| 10 december 2026 | Hardening: secrets geroteerd, Authentik-poort 9443 verwijderd, proxyvertrouwen gecontroleerd, nginx op digest vastgezet en negatieve/positieve netwerk- en browsercontroles herhaald. |
+
+### Reflectie
+
+**Wat ging goed**
+- Ik heb de diensten op media01 stapsgewijs opgebouwd en daarna zowel de toegestane als de geblokkeerde netwerktoegang getest. Ook heb ik na een reboot gecontroleerd dat de containers en firewallregels actief bleven.
+
+**Wat zou ik anders doen**
+- Ik zou secrets vanaf het begin alleen in een passwordmanager en een afgeschermd `.env`-bestand bewaren. Eerder belandde een secret in gedeelde documentatie; daardoor moesten waarden worden geroteerd en oude vermeldingen worden opgespoord.
+- Voor elke Compose-stack zou ik meteen een eigen directory en expliciete projectnaam kiezen. Dat voorkomt onduidelijkheid over welke stack een container beheert en verkleint de kans op containernaamconflicten.
+- Ik zou vooraf de Compose-configuratie en healthcheck valideren, dan de service starten en direct zowel de toegestane als de geblokkeerde netwerkroute testen.
+- Tijdens het werk zou ik actuele, secret-vrije configuratiebestanden en bewijs meteen in de repository bijhouden. Dan is sneller duidelijk of repo en live-VM nog overeenkomen.
+
+**Wat ik heb geleerd**
+- Gepubliceerde Docker-poorten lopen via forwarding en worden niet noodzakelijk door de host-input-chain gefilterd. Daarom zijn regels in `DOCKER-USER` nodig om verkeer naar gepubliceerde backendpoorten te beperken.
+- Een waarde in `.env` komt niet vanzelf in een container terecht. De Compose-service moet die variabele ook onder `environment:` doorgeven.
+- Een geroteerd databasewachtwoord moet overeenkomen in PostgreSQL én in `.env`; bij incident B veroorzaakte verschil tussen die waarden authenticatiefouten.
+- Compose-syntaxvalidatie alleen bewijst niet dat een dienst goed werkt. Ik controleer ook containerstatus, runtime-omgeving en positieve én negatieve netwerktests.
+
+**Component buiten mijn hoofdtaak dat ik kan uitleggen (§11)**
+
+Ik kan de reverse proxy Traefik op `edge01` uitleggen. Een gebruiker gaat naar een hostname; Traefik ontvangt het HTTP-verzoek en routeert het naar de juiste backenddienst. De firewallregels op `media01` laten de gepubliceerde backends alleen verkeer vanaf edge01 (`10.20.27.191`) toe. Zo gaat eindgebruikersverkeer via de proxy en niet rechtstreeks naar de backend. De positieve HTTP-tests vanaf `edge01` en de geblokkeerde TCP-tests vanaf Windows demonstreren dit verschil.
 
 ---
 
