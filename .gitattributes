@@ -1,0 +1,3 @@
+# Alle tekstbestanden met Linux-regeleindes (LF), ook bij een checkout op Windows.
+# Scripts, nftables- en compose-bestanden worden op de Debian-VM's gebruikt.
+* text=auto eol=lf
