@@ -1,0 +1,19 @@
+name: join-page
+
+services:
+  join-page:
+    image: nginx@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
+    container_name: join-page
+    restart: unless-stopped
+    ports:
+      - "10.20.27.192:8081:80"
+    volumes:
+      - /srv/pixelpeak/join-page:/usr/share/nginx/html:ro
+    cpus: 0.25
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:80/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
