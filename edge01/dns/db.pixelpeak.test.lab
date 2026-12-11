@@ -1,0 +1,14 @@
+; pixelpeak.test - view voor labgebruikers (labadressen)
+$ORIGIN pixelpeak.test.
+$TTL 300
+@          IN SOA  ns.pixelpeak.test. it.pixelpeak.test. ( 2026120301 3600 600 86400 60 )
+@          IN NS   ns.pixelpeak.test.
+ns         IN A    10.20.27.191
+; webdiensten -> Traefik op het labadres van edge01
+jellyfin   IN A    10.20.27.191
+auth       IN A    10.20.27.191
+admin      IN A    10.20.27.191
+join       IN A    10.20.27.191
+map        IN A    10.20.27.191
+; Minecraft -> rechtstreeks het labadres van game01 (geen webdienst)
+minecraft  IN A    10.20.27.193

@@ -1,0 +1,29 @@
+http:
+  routers:
+    admin:
+      rule: "Host(`admin.pixelpeak.test`)"
+      entryPoints:
+        - web-lab
+        - web-ts
+      middlewares:
+        - security-headers
+        - authentik
+      service: admin
+    admin-outpost:
+      rule: "Host(`admin.pixelpeak.test`) && PathPrefix(`/outpost.goauthentik.io/`)"
+      priority: 100
+      entryPoints:
+        - web-lab
+        - web-ts
+      middlewares:
+        - security-headers
+      service: authentik-outpost
+  services:
+    admin:
+      loadBalancer:
+        servers:
+          - url: "http://10.20.27.192:8082"
+        healthCheck:
+          path: /
+          interval: 30s
+          timeout: 5s

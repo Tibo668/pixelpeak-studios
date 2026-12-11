@@ -1,0 +1,12 @@
+[Unit]
+Description=Restrict media01 Docker backends to edge01
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/docker-user-firewall.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

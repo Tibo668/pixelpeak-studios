@@ -1,0 +1,18 @@
+# PixelPeak - interne DNS voor pixelpeak.test (split-horizon op basis van luisteradres)
+# Alleen de zone pixelpeak.test wordt beantwoord: GEEN open resolver.
+
+# ---- View 1: tailnetgebruikers (vraag komt binnen op het Tailscale-adres van edge01)
+pixelpeak.test:53 {
+    bind 100.79.247.2
+    file /etc/coredns/db.pixelpeak.test.tailnet
+    log
+    errors
+}
+
+# ---- View 2: labgebruikers (vraag komt binnen op het labadres van edge01)
+pixelpeak.test:53 {
+    bind 10.20.27.191
+    file /etc/coredns/db.pixelpeak.test.lab
+    log
+    errors
+}

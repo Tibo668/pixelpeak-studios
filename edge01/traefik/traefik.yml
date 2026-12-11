@@ -1,0 +1,36 @@
+# PixelPeak - Traefik STATISCHE config (entrypoints, providers, logging). Wijziging = herstart.
+entryPoints:
+  web-lab:                       # lokale labgebruikers
+    address: "10.20.27.191:80"
+  web-ts:                        # tailnetgebruikers
+    address: "100.79.247.2:80"
+  traefik:                       # dashboard + ping: ALLEEN lokaal (via SSH-tunnel voor IT)
+    address: "127.0.0.1:8090"
+
+api:
+  dashboard: true                # niet 'insecure': dashboard alleen via een eigen router op 127.0.0.1
+
+ping:
+  entryPoint: traefik            # voor de Docker-healthcheck
+
+providers:
+  file:
+    directory: /etc/traefik/dynamic   # routers/services/middlewares
+    watch: true                       # wijzigingen live inlezen
+
+log:
+  level: INFO
+
+accessLog:
+  format: json                   # JSON: velden afzonderlijk aan/uit te zetten
+  fields:
+    defaultMode: keep
+    names:
+      RequestPath: drop          # pad + query NIET loggen (Jellyfin zet api_key=<token> in de URL)
+    headers:
+      defaultMode: drop          # geen headers loggen (cookies, Authorization, tokens)
+
+global:
+  checkNewVersion: false         # geen update-check naar buiten vanuit de DMZ
+  sendAnonymousUsage: false      # geen gebruiksstatistieken
+  aliasHeadersStrategy: delete   # X_Auth_User e.d. (lijkt op X-Auth-User) verwijderen: anti header-spoofing

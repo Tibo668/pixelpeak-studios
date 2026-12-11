@@ -1,0 +1,7 @@
+# Dashboard: alleen op het entrypoint 'traefik' (127.0.0.1:8090) -> nooit vanaf het netwerk
+http:
+  routers:
+    dashboard:
+      entryPoints: [traefik]
+      rule: "PathPrefix(`/api`) || PathPrefix(`/dashboard`)"
+      service: api@internal

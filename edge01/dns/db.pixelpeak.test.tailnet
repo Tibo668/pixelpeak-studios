@@ -1,0 +1,14 @@
+; pixelpeak.test - view voor tailnetgebruikers (Tailscale-adressen)
+$ORIGIN pixelpeak.test.
+$TTL 300
+@          IN SOA  ns.pixelpeak.test. it.pixelpeak.test. ( 2026120301 3600 600 86400 60 )
+@          IN NS   ns.pixelpeak.test.
+ns         IN A    100.79.247.2
+; webdiensten -> Traefik op het Tailscale-adres van edge01
+jellyfin   IN A    100.79.247.2
+auth       IN A    100.79.247.2
+admin      IN A    100.79.247.2
+join       IN A    100.79.247.2
+map        IN A    100.79.247.2
+; Minecraft -> rechtstreeks het Tailscale-adres van game01 (geen webdienst)
+minecraft  IN A    100.84.147.116

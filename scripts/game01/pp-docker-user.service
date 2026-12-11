@@ -1,0 +1,15 @@
+# /etc/systemd/system/pp-docker-user.service
+# Zet de DOCKER-USER-regels (PP-GAME01) na elke (her)start van Docker opnieuw.
+[Unit]
+Description=PixelPeak DOCKER-USER rules (game01: kaartbackend alleen vanaf edge01)
+After=docker.service
+Requires=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/pp-docker-user.sh
+
+[Install]
+WantedBy=docker.service

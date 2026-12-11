@@ -1,0 +1,19 @@
+http:
+  routers:
+    auth:
+      rule: "Host(`auth.pixelpeak.test`)"
+      entryPoints:
+        - web-lab
+        - web-ts
+      middlewares:
+        - security-headers
+      service: auth
+  services:
+    auth:
+      loadBalancer:
+        servers:
+          - url: "http://10.20.27.192:9000"
+        healthCheck:
+          path: /-/health/live/
+          interval: 30s
+          timeout: 5s

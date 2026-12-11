@@ -1,0 +1,36 @@
+# PixelPeak - edge01: interne DNS (CoreDNS). Traefik volgt later in dit bestand.
+services:
+  dns:
+    image: coredns/coredns:1.15.0        # vaste versie, geen latest
+    container_name: dns
+    restart: unless-stopped
+    network_mode: host                   # luistert rechtstreeks op de adressen van edge01
+    command: ["-conf", "/etc/coredns/Corefile"]
+    volumes:
+      - ./dns:/etc/coredns:ro
+    read_only: true                      # container kan niets wegschrijven
+    cap_drop: [ALL]                      # alle Linux-rechten weg...
+    cap_add: [NET_BIND_SERVICE]          # ...behalve: poort < 1024 (53) openen
+    mem_limit: 64m
+    cpus: 0.25
+
+  traefik:
+    image: traefik:v3.8.0                # vaste versie, geen latest
+    container_name: traefik
+    restart: unless-stopped
+    network_mode: host                   # luistert rechtstreeks op 10.20.27.191 en 100.79.247.2
+    volumes:
+      - ./traefik/traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./traefik/dynamic:/etc/traefik/dynamic:ro
+      # GEEN docker.sock: file-provider, geen root-gelijke toegang tot Docker
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]          # poort 80 openen
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    mem_limit: 256m
+    cpus: 0.5

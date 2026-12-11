@@ -1,0 +1,33 @@
+# Jellyfin -> backend op media01 (§6.8). Login via Authentik OIDC (SSO-plugin in Jellyfin).
+http:
+  routers:
+    jellyfin:
+      entryPoints: [web-lab, web-ts]
+      rule: "Host(`jellyfin.pixelpeak.test`)"
+      service: jellyfin
+      middlewares: [security-headers-jellyfin]
+
+  middlewares:
+    # Zoals security-headers, maar X-Frame-Options SAMEORIGIN i.p.v. DENY:
+    # het SSO-plugin laadt Jellyfin in een iframe van dezelfde site om de sessie te zetten.
+    # Andere sites mogen Jellyfin nog steeds niet framen (clickjacking blijft geblokkeerd).
+    security-headers-jellyfin:
+      headers:
+        customFrameOptionsValue: "SAMEORIGIN"
+        contentTypeNosniff: true
+        referrerPolicy: "strict-origin-when-cross-origin"
+        permissionsPolicy: "camera=(), microphone=(), geolocation=()"
+        customResponseHeaders:
+          Server: ""
+          X-Powered-By: ""
+
+  services:
+    jellyfin:
+      loadBalancer:
+        passHostHeader: true
+        servers:
+          - url: "http://10.20.27.192:8096"
+        healthCheck:
+          path: /health
+          interval: 30s
+          timeout: 5s

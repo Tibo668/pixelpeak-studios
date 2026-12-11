@@ -1,0 +1,56 @@
+# PixelPeak - game01: Minecraft Java-server (vanilla), zie §6.11
+services:
+  minecraft:
+    image: itzg/minecraft-server:2026.11.1-java25   # vaste image-tag, geen latest
+    container_name: minecraft
+    restart: unless-stopped
+    stop_grace_period: 60s          # tijd om de wereld netjes op te slaan bij stoppen
+    ports:
+      - "25565:25565"               # alleen de spelpoort (lab + Tailscale), geen RCON
+    environment:
+      EULA: "TRUE"                  # Minecraft-EULA expliciet aanvaard
+      TYPE: "VANILLA"
+      VERSION: "26.3"               # vastgelegde Minecraft-versie
+      MEMORY: "2G"                  # Java-heap max. 2 GB
+      MAX_PLAYERS: "5"
+      VIEW_DISTANCE: "6"
+      SIMULATION_DISTANCE: "4"
+      ONLINE_MODE: "TRUE"           # alleen echte (gekochte) accounts
+      ENABLE_WHITELIST: "TRUE"      # alleen spelers op de whitelist
+      ENFORCE_WHITELIST: "TRUE"     # wie van de lijst gehaald wordt, vliegt er meteen uit
+      WHITELIST: "${MC_WHITELIST}"         # spelers uit .env (niet in Git)
+      EXISTING_WHITELIST_FILE: "SYNCHRONIZE" # .env is de waarheid (ook bij verwijderen)
+      ENABLE_RCON: "FALSE"          # RCON uit: poort 25575 bestaat niet
+      MOTD: "PixelPeak playtest (lab)"
+      TZ: "Europe/Brussels"
+    volumes:
+      - mc-data:/data               # wereld en config blijven bewaard na herstart
+    mem_limit: 2560m                # containerlimiet max. 2,5 GB
+    cpus: 1.5                       # laat 0,5 CPU over voor het OS en later de kaart
+
+  map-web:
+    image: nginxinc/nginx-unprivileged:1.29.8-alpine
+    container_name: map-web
+    restart: unless-stopped
+    ports:
+      - "10.20.27.193:8083:8080"
+    volumes:
+      - ./map/web:/usr/share/nginx/html:ro
+      - ./map/nginx/map.conf:/etc/nginx/conf.d/default.conf:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    cpus: 0.25
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  mc-data:

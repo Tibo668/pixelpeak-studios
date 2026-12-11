@@ -1,0 +1,12 @@
+# Centrale middlewares (§6.5): toegepast op routes waar ze de applicatie niet breken
+http:
+  middlewares:
+    security-headers:
+      headers:
+        frameDeny: true                    # X-Frame-Options: DENY (geen clickjacking via iframes)
+        contentTypeNosniff: true           # X-Content-Type-Options: nosniff
+        referrerPolicy: "strict-origin-when-cross-origin"
+        permissionsPolicy: "camera=(), microphone=(), geolocation=()"
+        customResponseHeaders:
+          Server: ""                       # versie van de backend niet lekken
+          X-Powered-By: ""

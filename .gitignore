@@ -1,0 +1,48 @@
+# --- Secrets: nooit in Git -------------------------------------------------
+.env
+*.env
+!.env.example
+*.key
+*.pem
+*.p12
+*.crt
+secrets/
+tailscale-authkey*
+whitelist.json
+ops.json
+
+# --- Runtime-data van containers ------------------------------------------
+media01/authentik/data/
+media01/authentik/certs/
+media01/authentik/custom-templates/
+media01/jellyfin/config/
+media01/jellyfin/cache/
+media01/media/
+game01/minecraft/data/
+game01/world-map/output/*
+!game01/world-map/output/index.html
+game01/world-map/tools/
+edge01/traefik/logs/
+
+# --- Media, werelden, images, dumps -----------------------------------------
+*.mp4
+*.mkv
+*.webm
+*.iso
+*.qcow2
+*.vma*
+*.sql
+*.dump
+*.tar
+*.tar.gz
+*.zip
+
+# --- Lokale editor/OS-bestanden ---------------------------------------------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+
+# --- Back-ups van configbestanden op de VM's (bv. compose.yml.bak-map) ---
+*.bak*

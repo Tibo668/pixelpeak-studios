@@ -1,0 +1,14 @@
+# Uitnodigingspagina (publiek, geen login) -> backend op media01 (§6.7)
+http:
+  routers:
+    join:
+      entryPoints: [web-lab, web-ts]          # zelfde route lokaal en via Tailscale (§6.5)
+      rule: "Host(`join.pixelpeak.test`)"      # host-based routing
+      service: join
+      middlewares: [security-headers]
+
+  services:
+    join:
+      loadBalancer:
+        servers:
+          - url: "http://10.20.27.192:8081"    # poortcontract: join = media01:8081

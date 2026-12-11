@@ -1,0 +1,83 @@
+# Bijdrageoverzicht en reflectienota per teamlid (§4, §9)
+
+> Een duo, met toestemming van de docent. Elk teamlid bouwde technisch mee. Tests buiten de eigen hoofdtaak zijn gemarkeerd met ✱.
+> ⚠️ **De sectie van elk teamlid wordt door dat teamlid zelf nagelezen en aangevuld.** De reflectie schrijft elk lid in eigen woorden.
+
+---
+
+## Tibo
+
+**Primaire rol:** netwerk en infrastructuur + platform (edge01, game01) + de identity-koppelingen.
+
+| Laag | Bijdrage | Bewijs |
+|---|---|---|
+| Proxmox / VM's | de node verkend, de basis-VM, Debian-installatie, 3 Full Clones, personalisatie, de schijven vergroot, de vCPU-fout opgelost | werklog 2026-12-01/03, PVE-01 |
+| beheer | SSH-hardening op alle VM's, nftables `pp_host` + drop-in, Docker op alle VM's | MGT-01, werklog 2026-12-02 |
+| VPN | het tailnet, de policy met grants + tests, de 3 nodes, de testidentiteiten, de padanalyse, de zichtbaarheidstabel, de teammate als reservebeheerder | VPN-02/03, SEC-02, [tailscale-policy.md](../access/tailscale-policy.md) |
+| game01 | Minecraft (compose, de whitelist via `.env`, RCON uit), de BlueMap-kaart, `DOCKER-USER` + systemd-unit, de reboottest | MC-01/02, MAP-03 |
+| edge01 | CoreDNS split-horizon, Split DNS, Traefik (alle routes, headers, dashboard, access log), `ip_nonlocal_bind`, de reboottest | DNS-01, PRX-01/03 |
+| identity | de route `auth.`, de enrollmentflow + het wachtwoordbeleid, goedkeuring/offboarding + audit, forward auth voor de kaart en admin, TOTP step-up, de OIDC-provider + plugin voor Jellyfin (✱ op media01, met akkoord) | IAM-01..06, MAP-01/02, JEL-01/02 |
+| tests | SEC-01, SEC-02, VPN-01, VPN-04, FAIL-01 (✱ media01-routes), PVE-01, IAM-06 deel B | [acceptance-tests.md](../testing/acceptance-tests.md) |
+| incidenten | incident A (token) gevonden en opgelost; incident B afgebakend tot de root cause (✱ media01, alleen-lezen) | [incident-report.md](../operations/incident-report.md) |
+| documentatie | de werklog en de §9-documentatie | – |
+
+**Reflectie**
+
+*Wat ging goed*
+- Ik bouwde laag per laag en ging pas verder als zowel een positieve als een negatieve test slaagde. Daardoor wist ik bij een fout meestal meteen in welke laag het probleem zat.
+- De tests in de Tailscale-policy vingen fouten op vóór het opslaan. Toen ik per ongeluk een voorbeeld-e-mailadres had laten staan en de groep leeg was, faalde de test en weigerde Tailscale de policy op te slaan. Een foutieve policy ging zo nooit live.
+- Secrets heb ik consequent geredigeerd in de werklog en de screenshots. Er is niets in Git terechtgekomen dat geroteerd moest worden.
+
+*Wat zou ik anders doen*
+- Git en issues vanaf de eerste dag gebruiken. Nu is de werklog de enige chronologische bron, en dat maakt de traceerbaarheid zwakker.
+- Persoonlijke beheeraccounts aanmaken in plaats van het gedeelde `student` en `akadmin`. Achteraf is dat moeilijk te veranderen, en de audit toont nu het account en niet de persoon.
+- Een logconfiguratie meteen testen met een echte gevoelige aanvraag. Het token in de access log (incident A) had ik zo kunnen vermijden.
+
+*Wat heb ik geleerd*
+- Netwerkbereik, authenticatie en autorisatie zijn drie verschillende dingen. Dat iemand de kaart kan bereiken via Tailscale, betekent niet dat hij ze mag zien. Dat beslist Authentik.
+- Een gepubliceerde Docker-poort loopt via DNAT en FORWARD en omzeilt zo mijn host-firewall. Daarom zijn de `DOCKER-USER`-regels nodig.
+- Niet alleen kijken *of* iets geweigerd wordt, maar in de logs controleren *waarom*. Mijn SSH-instellingen stonden eerst in de clientconfig (`ssh_config.d`) in plaats van de serverconfig (`sshd_config.d`). Root werd toch geweigerd, maar om een andere reden. `sshd -T` toonde wat echt actief was.
+- Een gepubliceerde poort bewijst alleen dat Docker luistert, niet dat de applicatie werkt. Daarom test ik ook functioneel met `curl`.
+- Na het klonen de resources in de VM zelf controleren (`nproc`, `free -h`), niet alleen in Proxmox. Zo vond ik de fout met de vCPU's.
+- Een security-header kan legitieme functionaliteit breken (SAMEORIGIN voor Jellyfin). Dan versoepel ik alleen voor die ene route, en niet overal.
+
+*Resterende risico's die ik kan toelichten:* R-02, R-05, R-06, R-12 (zie het [risicoregister](../testing/risk-register.md)).
+
+---
+
+## Mathiss
+
+**Primaire rol:** platform en applicaties op media01.
+
+| Laag | Bijdrage | Bewijs |
+|---|---|---|
+| media01 – Jellyfin (M1) | de container (`10.11.3`), media read-only, legale testmedia, het break-glass-account `root` | werklog 2026-12-03, JEL-01 |
+| media01 – uitnodigingspagina (M4) | statische HTML/CSS (playtest, voorwaarden, gedragsregels, "alleen met een uitnodiging", "registratie ≠ toelating"); de poortfout samen met Tibo opgelost | WEB-01 |
+| media01 – Authentik (M2) | server + worker + PostgreSQL + Redis `2025.10.0`, Docker-netwerken (DB **internal**), geen DB-poort, de initial setup, de vijf `pp-`-groepen en de vijf testaccounts | werklog 2026-12-08 (controle), PRX-03 |
+| media01 – adminapp | het header lab (`PixelPeakHeaderLab`), toont de ontvangen identity-headers | IAM-01 |
+| media01 – `DOCKER-USER` (M5) | 8096/8082/9000 (+ 8081) alleen vanaf edge01, persistent | PRX-02 |
+| beheer | reservebeheerder in Tailscale (`group:it-admins`, consolerol Admin) | – |
+| security | de gedeelde secrets geroteerd; het PostgreSQL-wachtwoord in de DB gelijkgezet (incident B) | incident B |
+| hardening media01 (2026-12-10) | `.env` van Authentik van 640 naar 600; PG-wachtwoord en `AUTHENTIK_SECRET_KEY` geroteerd; publicatie 9443 verwijderd; `AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS=10.20.27.191/32` (in `.env` én onder `environment:`, gecontroleerd met `docker inspect`); Jellyfin Known proxies = 10.20.27.191; nginx vastgepind op een digest | R-01, R-03, R-15, R-21, R-22 |
+| tests (2026-12-10) | hertest van alle media01-poorten vanaf de laptop (alles False), WEB-02, het 8081-deel van PRX-03, VPN-03 live, het dashboard alleen op 127.0.0.1 | WEB-02, PRX-03, VPN-03 |
+| ⏳ nog te doen | de compose-bestanden van media01 in de repo zetten | – |
+
+> **Mathiss vult hier zelf aan:** eventueel extra bijdragen (bv. de groepen en testaccounts in Authentik, documentatie), de tests die hij zelf uitvoerde (met datum), en zijn reflectie.
+
+**Reflectie (door Mathiss in te vullen):**
+- *Wat ging goed:*
+- *Wat zou ik anders doen:*
+- *Wat heb ik geleerd (uit zijn werkverslag):* een gepubliceerde Docker-poort loopt via forwarding en omzeilt de input-chain, dus zijn DOCKER-USER-regels nodig. Een waarde in `.env` komt niet vanzelf in de container: ze moet ook onder `environment:` staan. Een geroteerd DB-wachtwoord moet in de database én in `.env` gelijk zijn (incident B). Na een wijziging niet alleen de Compose-syntax controleren, maar ook de containerstatus, de runtime-omgeving en positieve en negatieve netwerktests.
+- *Een component buiten mijn hoofdtaak die ik kan uitleggen (§11):*
+
+---
+
+## Gezamenlijk
+
+| Onderwerp | Hoe samengewerkt |
+|---|---|
+| het poortcontract edge01 ↔ media01 | vooraf afgesproken, alleen samen gewijzigd |
+| de VM van de ander | alleen leescommando's, wijzigingen alleen met akkoord (bv. `extra_hosts` in Jellyfin) |
+| Jellyfin-OIDC | Tibo de configuratie, Mathiss de container en het akkoord |
+| de beslissing over het gedeelde `akadmin` | samen genomen (ADR-011) |
+| de demo-oefening | ⏳ samen; elk moet de volledige keten kunnen uitleggen (§11) |
